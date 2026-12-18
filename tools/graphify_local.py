@@ -31,7 +31,12 @@ with tempfile.TemporaryDirectory() as t:
     ext = extract(sorted(tmp.glob('*.lua')), cache_root=tmp, root=tmp)
     G = build_from_json(ext, root=str(tmp), directed=False)
     comms = cluster(G); coh = score_all(G, comms)
-    labels = {c: f'Community {c}' for c in comms}
+    def label(c, ns):
+        top = max(ns, key=G.degree)
+        files = [G.nodes[n].get('source_file', '') for n in ns]
+        f = max(set(files), key=files.count).replace('.lua', '')
+        return f"{f}: {G.nodes[top].get('label', top)}"
+    labels = {c: label(c, ns) for c, ns in comms.items()}
     out = ROOT / 'graphify-out'; out.mkdir(exist_ok=True)
     to_json(G, comms, str(out / 'graph.json'), community_labels=labels, force=True)
     detect = {'files': {'code': [str(p) for p in tmp.glob('*.lua')]}, 'total_files': 5, 'total_words': 0, 'needs_graph': True, 'warning': None}
